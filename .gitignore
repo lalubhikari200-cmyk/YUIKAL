@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+
+# Flutter build output
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/

@@ -1,0 +1,41 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to publish the APK on the Releases page
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Android platform files
+        run: |
+          flutter create --platforms=android --org com.yuikal --project-name yuikal .
+          sed -i 's/android:label="yuikal"/android:label="YUIKAL"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --debug
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-debug.apk YUIKAL-preview.apk
+          gh release create "preview-${{ github.run_number }}-${{ github.run_attempt }}" YUIKAL-preview.apk \
+            --prerelease --target "${{ github.sha }}" \
+            --title "YUIKAL preview ${{ github.run_number }}" \
+            --notes "Test build with sample data."
